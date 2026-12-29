@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "short_name": "__MSG_extShortName__",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "__MSG_extDescription__",
   "default_locale": "en",
   "icons": {
@@ -30,5 +30,12 @@
   "background": {
     "service_worker": "src/background/service-worker.js",
     "type": "module"
-  }
+  },
+  "optional_host_permissions": [
+    "https://*.media-amazon.com/*",
+    "https://*.ssl-images-amazon.com/*",
+    "https://*.images-amazon.com/*",
+    "https://*.alicdn.com/*",
+    "https://*.aliexpress-media.com/*"
+  ]
 }

@@ -39,7 +39,9 @@
   "downloadBtn": {
     "message": "Download ($COUNT$)",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "downloadIdleBtn": {
@@ -54,7 +56,9 @@
   "retryFailed": {
     "message": "Retry failed ($COUNT$)",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "copyFailedUrls": {
@@ -69,7 +73,9 @@
   "failedUrlsCopied": {
     "message": "Copied $COUNT$ failed URL(s).",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "statusInitial": {
@@ -87,42 +93,64 @@
   "statusScanError": {
     "message": "Scan failed: $MSG$",
     "placeholders": {
-      "msg": { "content": "$1" }
+      "msg": {
+        "content": "$1"
+      }
     }
   },
   "statusFound": {
     "message": "Found $TOTAL$ item(s) ($SELECTED$ selected).",
     "placeholders": {
-      "total": { "content": "$1" },
-      "selected": { "content": "$2" }
+      "total": {
+        "content": "$1"
+      },
+      "selected": {
+        "content": "$2"
+      }
     }
   },
   "statusSubmitting": {
     "message": "Queueing $COUNT$ download(s)...",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "statusProgress": {
     "message": "Downloading: $DONE$/$TOTAL$ done, $FAILED$ failed, $ACTIVE$ active.",
     "placeholders": {
-      "done": { "content": "$1" },
-      "total": { "content": "$2" },
-      "failed": { "content": "$3" },
-      "active": { "content": "$4" }
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      },
+      "failed": {
+        "content": "$3"
+      },
+      "active": {
+        "content": "$4"
+      }
     }
   },
   "statusComplete": {
     "message": "Finished: $DONE$ saved, $FAILED$ failed.",
     "placeholders": {
-      "done": { "content": "$1" },
-      "failed": { "content": "$2" }
+      "done": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
     }
   },
   "statusExportError": {
     "message": "Download error: $MSG$",
     "placeholders": {
-      "msg": { "content": "$1" }
+      "msg": {
+        "content": "$1"
+      }
     }
   },
   "askSaveHint": {
@@ -132,7 +160,7 @@
     "message": "Stream"
   },
   "streamOnlyTooltip": {
-    "message": "HLS stream (.m3u8) cannot be saved as a single file in v0.2."
+    "message": "HLS stream (.m3u8) cannot be saved as a single file."
   },
   "videoTag": {
     "message": "VIDEO"
@@ -142,5 +170,44 @@
   },
   "disclaimer": {
     "message": "For personal research & internal archiving only. Respect reviewer copyrights & site terms."
+  },
+  "downloadZipBtn": {
+    "message": "ZIP"
+  },
+  "exportCsvBtn": {
+    "message": "CSV"
+  },
+  "statusZipWorking": {
+    "message": "Building ZIP: $DONE$/$TOTAL$ fetched...",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusZipDone": {
+    "message": "ZIP saved: $DONE$ file(s), $FAILED$ skipped.",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusZipDenied": {
+    "message": "ZIP needs one-time access to the image CDN. Permission was not granted; use Download instead."
+  },
+  "statusCsvDone": {
+    "message": "Metadata CSV saved ($COUNT$ rows).",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

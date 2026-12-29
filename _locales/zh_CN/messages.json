@@ -39,7 +39,9 @@
   "downloadBtn": {
     "message": "导出 ($COUNT$)",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "downloadIdleBtn": {
@@ -54,7 +56,9 @@
   "retryFailed": {
     "message": "重试失败 ($COUNT$)",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "copyFailedUrls": {
@@ -69,7 +73,9 @@
   "failedUrlsCopied": {
     "message": "已复制 $COUNT$ 条失败链接。",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "statusInitial": {
@@ -87,42 +93,64 @@
   "statusScanError": {
     "message": "扫描失败：$MSG$",
     "placeholders": {
-      "msg": { "content": "$1" }
+      "msg": {
+        "content": "$1"
+      }
     }
   },
   "statusFound": {
     "message": "共发现 $TOTAL$ 项（已选 $SELECTED$ 项）。",
     "placeholders": {
-      "total": { "content": "$1" },
-      "selected": { "content": "$2" }
+      "total": {
+        "content": "$1"
+      },
+      "selected": {
+        "content": "$2"
+      }
     }
   },
   "statusSubmitting": {
     "message": "正在排队 $COUNT$ 个下载任务...",
     "placeholders": {
-      "count": { "content": "$1" }
+      "count": {
+        "content": "$1"
+      }
     }
   },
   "statusProgress": {
     "message": "下载中：完成 $DONE$/$TOTAL$，失败 $FAILED$，进行中 $ACTIVE$。",
     "placeholders": {
-      "done": { "content": "$1" },
-      "total": { "content": "$2" },
-      "failed": { "content": "$3" },
-      "active": { "content": "$4" }
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      },
+      "failed": {
+        "content": "$3"
+      },
+      "active": {
+        "content": "$4"
+      }
     }
   },
   "statusComplete": {
     "message": "导出完成：成功 $DONE$ 个，失败 $FAILED$ 个。",
     "placeholders": {
-      "done": { "content": "$1" },
-      "failed": { "content": "$2" }
+      "done": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
     }
   },
   "statusExportError": {
     "message": "导出异常：$MSG$",
     "placeholders": {
-      "msg": { "content": "$1" }
+      "msg": {
+        "content": "$1"
+      }
     }
   },
   "askSaveHint": {
@@ -142,5 +170,44 @@
   },
   "disclaimer": {
     "message": "仅供个人调研与内部归档使用，请尊重买家版权及平台条款。"
+  },
+  "downloadZipBtn": {
+    "message": "ZIP"
+  },
+  "exportCsvBtn": {
+    "message": "CSV"
+  },
+  "statusZipWorking": {
+    "message": "正在打包 ZIP：已获取 $DONE$/$TOTAL$…",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "total": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusZipDone": {
+    "message": "ZIP 已保存：$DONE$ 个文件，跳过 $FAILED$ 个。",
+    "placeholders": {
+      "done": {
+        "content": "$1"
+      },
+      "failed": {
+        "content": "$2"
+      }
+    }
+  },
+  "statusZipDenied": {
+    "message": "ZIP 需要一次性授权图片 CDN，未授权；可用普通下载代替。"
+  },
+  "statusCsvDone": {
+    "message": "元数据 CSV 已保存（$COUNT$ 行）。",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
   }
 }

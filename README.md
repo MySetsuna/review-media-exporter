@@ -4,7 +4,7 @@
 
 ## 产品定位与核心价值
 
-在电商平台（如 Amazon、AliExpress、Shopee、淘宝/天猫、京东等）的商品详情页中，买家评价区往往包含大量高价值的真实使用图片与视频，但手动逐张保存效率极低，且视频与高清原图链接通常隐藏在复杂的 DOM 或懒加载属性中。
+在 Amazon、AliExpress 商品详情页（其他页面通用扫描）中，买家评价区往往包含大量高价值的真实使用图片与视频，但手动逐张保存效率极低，且视频与高清原图链接通常隐藏在复杂的 DOM 或懒加载属性中。
 
 **Review Media Exporter** 旨在提供：
 - **一键嗅探**：自动识别当前页面评价区中的图片与视频资源，过滤页面装饰图与缩略图干扰。
@@ -23,9 +23,9 @@
 - [x] Manifest V3 扩展基础骨架（Popup + Content Script + Background Service Worker）
 - [x] 通用媒体扫描适配器（提取页面评价区图片/视频并去重）
 - [x] 批量下载队列与安全文件名生成
-- [ ] 主流电商平台专用适配器（Amazon、AliExpress 等）
-- [ ] 一键打包导出为 ZIP 及评价元数据（JSON / CSV）
-- [ ] 评价媒体预览网格与多选过滤
+- [x] Amazon / AliExpress 专用适配器与高清原图还原
+- [x] ZIP 打包（按需 CDN 授权）及评价元数据 CSV 导出
+- [x] 评价媒体预览网格与多选/星级过滤
 
 ## 目录结构
 
@@ -57,12 +57,12 @@ review-media-exporter/
 1. 打开 Chrome / Edge 浏览器，访问 `chrome://extensions/`。
 2. 开启右上角的 **开发者模式（Developer mode）**。
 3. 点击 **加载已解压的扩展程序（Load unpacked）**。
-4. 选择本项目的根目录 `review-media-exporter`。
+4. 选择本项目的 `dist/` 目录（先 `npm run build`），或根目录。
 5. 打开任意包含图片或视频的网页，点击工具栏中的扩展图标即可开始扫描与导出。
 
 ## 后续路线图
 
-1. **v0.1（当前骨架）**：完成 MV3 通信链路、通用扫描器与基础批量下载。
-2. **v0.2（站点适配）**：引入 Amazon / AliExpress 评价区 DOM 适配器与高清图 URL 转换规则。
-3. **v0.3（打包与元数据）**：集成前端 ZIP 打包（如 JSZip）与评价文本/星级元数据导出。
+1. **v0.1**：MV3 通信链路、通用扫描器与基础批量下载。
+2. **v0.2**：Amazon / AliExpress 适配器、高清图还原、最小权限合规。
+3. **v0.3（当前）**：零依赖 ZIP 打包（store 模式）+ 元数据 CSV，上架素材与实测清单（docs/STORE-LISTING.md、docs/MANUAL-TEST.md）。
 4. **v0.4（交互增强）**：支持翻页自动采集、媒体去重指纹与独立侧边栏（Side Panel）视图。

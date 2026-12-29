@@ -4,10 +4,14 @@ import {
   STORAGE_KEYS,
 } from '../shared/constants.js';
 import { sanitizeFilenameSegment } from '../shared/media-utils.js';
+import { buildMetadataRows, metadataToCsv } from '../shared/metadata-export.js';
+import { createZipBlob, isZipSupportedOrigin, originPatternForUrl, ZIP_LIMITS } from '../shared/zip-store.js';
 import { classifyMessagingError, sendToBackground, sendToTab } from '../shared/messaging.js';
 
 const scanBtn = document.getElementById('scanBtn');
 const exportBtn = document.getElementById('exportBtn');
+const zipBtn = document.getElementById('zipBtn');
+const csvBtn = document.getElementById('csvBtn');
 const includeImagesEl = document.getElementById('includeImages');
 const includeVideosEl = document.getElementById('includeVideos');
 const starFilterEl = document.getElementById('starFilter');
@@ -86,6 +90,8 @@ function updateSelectionUi() {
     selectionCount.textContent = `${downloadableSelected.length} / ${visible.length}`;
   }
 
+  zipBtn.disabled = downloadableSelected.length === 0;
+  csvBtn.disabled = downloadableSelected.length === 0;
   if (downloadableSelected.length > 0) {
     exportBtn.disabled = false;
     exportBtn.textContent = t('downloadBtn', [String(downloadableSelected.length)]);
@@ -381,6 +387,62 @@ exportBtn.addEventListener('click', async () => {
   } finally {
     updateSelectionUi();
   }
+});
+
+
+function downloadBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+function exportContext() {
+  return { site: currentAdapter, productId: currentProductId, host: currentPageHost };
+}
+
+csvBtn.addEventListener('click', () => {
+  const items = getSelectedDownloadableItems();
+  if (!items.length) return;
+  const rows = buildMetadataRows(items, exportContext());
+  const name = `review-media-${currentAdapter}-${currentProductId || currentPageHost}.csv`;
+  downloadBlob(new Blob([metadataToCsv(rows)], { type: 'text/csv;charset=utf-8' }), name);
+  setStatus(t('statusCsvDone', [String(rows.length)]));
+});
+
+zipBtn.addEventListener('click', async () => {
+  const items = getSelectedDownloadableItems().filter((i) => isZipSupportedOrigin(i.url));
+  if (!items.length) { setStatus(t('statusZipDenied')); return; }
+  const origins = [...new Set(items.map((i) => originPatternForUrl(i.url)).filter(Boolean))];
+  let granted = false;
+  try { granted = await chrome.permissions.request({ origins }); } catch { granted = false; }
+  if (!granted) { setStatus(t('statusZipDenied')); return; }
+  zipBtn.disabled = true;
+  const rows = buildMetadataRows(items, exportContext());
+  const files = [{ name: 'metadata.csv', data: new TextEncoder().encode(metadataToCsv(rows)) }];
+  let total = 0, failed = 0, done = 0, cursor = 0;
+  async function worker() {
+    while (cursor < items.length) {
+      const idx = cursor; cursor += 1;
+      try {
+        const resp = await fetch(items[idx].url, { credentials: 'omit' });
+        if (!resp.ok) throw new Error(String(resp.status));
+        const buf = new Uint8Array(await resp.arrayBuffer());
+        if (buf.length > ZIP_LIMITS.maxFileBytes || total + buf.length > ZIP_LIMITS.maxTotalBytes) { failed += 1; continue; }
+        total += buf.length;
+        files.push({ name: rows[idx].filename.split('/').slice(2).join('/') || `media-${idx + 1}`, data: buf });
+        done += 1;
+      } catch { failed += 1; }
+      setStatus(t('statusZipWorking', [String(done + failed), String(items.length)]));
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(ZIP_LIMITS.concurrency, items.length) }, worker));
+  if (done > 0) {
+    downloadBlob(createZipBlob(files), `review-media-${currentAdapter}-${currentProductId || currentPageHost}.zip`);
+  }
+  setStatus(t('statusZipDone', [String(done), String(failed)]));
+  updateSelectionUi();
 });
 
 retryFailedBtn.addEventListener('click', async () => {

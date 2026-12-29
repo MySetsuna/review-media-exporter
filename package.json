@@ -1,6 +1,6 @@
 {
   "name": "review-media-exporter",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Extract, preview, filter, and batch download product review images and videos locally from e-commerce pages.",
   "private": true,
   "type": "module",
