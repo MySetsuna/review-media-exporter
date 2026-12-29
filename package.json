@@ -1,0 +1,16 @@
+{
+  "name": "review-media-exporter",
+  "version": "0.2.0",
+  "description": "Extract, preview, filter, and batch download product review images and videos locally from e-commerce pages.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "icons": "node scripts/generate-icons.mjs",
+    "build": "node scripts/build.mjs",
+    "pack": "node scripts/build.mjs --pack",
+    "test": "node --test tests/*.test.mjs"
+  }
+}

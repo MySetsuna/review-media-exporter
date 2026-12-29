@@ -1,0 +1,146 @@
+{
+  "extName": {
+    "message": "Review Media Exporter — Save Buyer Photos & Videos",
+    "description": "Extension name shown in Chrome Web Store and browser UI"
+  },
+  "extShortName": {
+    "message": "Review Media Exporter",
+    "description": "Short extension title"
+  },
+  "extDescription": {
+    "message": "Preview, filter, and batch download product review photos and videos locally from Amazon, AliExpress, and web pages. No uploads.",
+    "description": "Extension description for Chrome Web Store"
+  },
+  "privacyBadge": {
+    "message": "Local only",
+    "description": "Small privacy badge in popup header"
+  },
+  "filterImages": {
+    "message": "Photos"
+  },
+  "filterVideos": {
+    "message": "Videos"
+  },
+  "filterStarAll": {
+    "message": "All stars"
+  },
+  "filterStarLow": {
+    "message": "1–3★"
+  },
+  "filterStarHigh": {
+    "message": "4–5★"
+  },
+  "scanBtn": {
+    "message": "Scan page"
+  },
+  "scanningBtn": {
+    "message": "Scanning..."
+  },
+  "downloadBtn": {
+    "message": "Download ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "downloadIdleBtn": {
+    "message": "Download"
+  },
+  "selectAll": {
+    "message": "Select all"
+  },
+  "clearSelection": {
+    "message": "Clear"
+  },
+  "retryFailed": {
+    "message": "Retry failed ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "copyFailedUrls": {
+    "message": "Copy failed URLs"
+  },
+  "copyDiagnostics": {
+    "message": "Copy diagnostics"
+  },
+  "diagnosticsCopied": {
+    "message": "Diagnostics copied to clipboard (local only)."
+  },
+  "failedUrlsCopied": {
+    "message": "Copied $COUNT$ failed URL(s).",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "statusInitial": {
+    "message": "Click \"Scan page\" to extract review photos & videos from the active tab."
+  },
+  "statusScanning": {
+    "message": "Scanning active page..."
+  },
+  "statusUnsupportedTab": {
+    "message": "This tab cannot be scanned (only http/https pages are supported)."
+  },
+  "statusNoMedia": {
+    "message": "No review media found. Scroll to the reviews section and try again."
+  },
+  "statusScanError": {
+    "message": "Scan failed: $MSG$",
+    "placeholders": {
+      "msg": { "content": "$1" }
+    }
+  },
+  "statusFound": {
+    "message": "Found $TOTAL$ item(s) ($SELECTED$ selected).",
+    "placeholders": {
+      "total": { "content": "$1" },
+      "selected": { "content": "$2" }
+    }
+  },
+  "statusSubmitting": {
+    "message": "Queueing $COUNT$ download(s)...",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "statusProgress": {
+    "message": "Downloading: $DONE$/$TOTAL$ done, $FAILED$ failed, $ACTIVE$ active.",
+    "placeholders": {
+      "done": { "content": "$1" },
+      "total": { "content": "$2" },
+      "failed": { "content": "$3" },
+      "active": { "content": "$4" }
+    }
+  },
+  "statusComplete": {
+    "message": "Finished: $DONE$ saved, $FAILED$ failed.",
+    "placeholders": {
+      "done": { "content": "$1" },
+      "failed": { "content": "$2" }
+    }
+  },
+  "statusExportError": {
+    "message": "Download error: $MSG$",
+    "placeholders": {
+      "msg": { "content": "$1" }
+    }
+  },
+  "askSaveHint": {
+    "message": "Tip: Exporting 15+ files. Turn off Chrome's \"Ask where to save each file\" to avoid repeated dialogs."
+  },
+  "streamOnlyTag": {
+    "message": "Stream"
+  },
+  "streamOnlyTooltip": {
+    "message": "HLS stream (.m3u8) cannot be saved as a single file in v0.2."
+  },
+  "videoTag": {
+    "message": "VIDEO"
+  },
+  "photoTag": {
+    "message": "PHOTO"
+  },
+  "disclaimer": {
+    "message": "For personal research & internal archiving only. Respect reviewer copyrights & site terms."
+  }
+}

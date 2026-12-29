@@ -1,8 +1,16 @@
 {
   "manifest_version": 3,
-  "name": "Review Media Exporter",
-  "version": "0.1.0",
-  "description": "Extract, filter, and batch export product review images and videos from web pages.",
+  "name": "__MSG_extName__",
+  "short_name": "__MSG_extShortName__",
+  "version": "0.2.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
   "permissions": [
     "activeTab",
     "downloads",
@@ -10,27 +18,17 @@
     "storage"
   ],
   "action": {
-    "default_title": "Review Media Exporter",
-    "default_popup": "src/popup/popup.html"
+    "default_title": "__MSG_extShortName__",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png",
+      "48": "assets/icons/icon-48.png",
+      "128": "assets/icons/icon-128.png"
+    }
   },
   "background": {
     "service_worker": "src/background/service-worker.js",
     "type": "module"
-  },
-  "content_scripts": [
-    {
-      "matches": ["<all_urls>"],
-      "js": ["src/content/content-script.js"],
-      "run_at": "document_idle"
-    }
-  ],
-  "web_accessible_resources": [
-    {
-      "resources": [
-        "src/shared/*.js",
-        "src/adapters/*.js"
-      ],
-      "matches": ["<all_urls>"]
-    }
-  ]
+  }
 }

@@ -1,0 +1,146 @@
+{
+  "extName": {
+    "message": "Review Media Exporter — 买家秀图片与视频导出",
+    "description": "Extension name shown in Chrome Web Store and browser UI"
+  },
+  "extShortName": {
+    "message": "Review Media Exporter",
+    "description": "Short extension title"
+  },
+  "extDescription": {
+    "message": "本地预览、筛选并批量下载 Amazon、AliExpress 等商品评价区的买家实拍图片与视频，零上传更安全。",
+    "description": "Extension description for Chrome Web Store"
+  },
+  "privacyBadge": {
+    "message": "仅本地",
+    "description": "Small privacy badge in popup header"
+  },
+  "filterImages": {
+    "message": "图片"
+  },
+  "filterVideos": {
+    "message": "视频"
+  },
+  "filterStarAll": {
+    "message": "全部星级"
+  },
+  "filterStarLow": {
+    "message": "1–3星"
+  },
+  "filterStarHigh": {
+    "message": "4–5星"
+  },
+  "scanBtn": {
+    "message": "扫描当前页"
+  },
+  "scanningBtn": {
+    "message": "扫描中..."
+  },
+  "downloadBtn": {
+    "message": "导出 ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "downloadIdleBtn": {
+    "message": "批量导出"
+  },
+  "selectAll": {
+    "message": "全选"
+  },
+  "clearSelection": {
+    "message": "清空"
+  },
+  "retryFailed": {
+    "message": "重试失败 ($COUNT$)",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "copyFailedUrls": {
+    "message": "复制失败链接"
+  },
+  "copyDiagnostics": {
+    "message": "复制诊断信息"
+  },
+  "diagnosticsCopied": {
+    "message": "诊断信息已复制到剪贴板（仅本地生成）。"
+  },
+  "failedUrlsCopied": {
+    "message": "已复制 $COUNT$ 条失败链接。",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "statusInitial": {
+    "message": "点击“扫描当前页”提取当前商品评价区的图片与视频。"
+  },
+  "statusScanning": {
+    "message": "正在扫描当前页面..."
+  },
+  "statusUnsupportedTab": {
+    "message": "当前标签页不支持扫描（仅支持 http/https 页面）。"
+  },
+  "statusNoMedia": {
+    "message": "未检测到评价媒体。请滚动到评价区或展开有图评论后重试。"
+  },
+  "statusScanError": {
+    "message": "扫描失败：$MSG$",
+    "placeholders": {
+      "msg": { "content": "$1" }
+    }
+  },
+  "statusFound": {
+    "message": "共发现 $TOTAL$ 项（已选 $SELECTED$ 项）。",
+    "placeholders": {
+      "total": { "content": "$1" },
+      "selected": { "content": "$2" }
+    }
+  },
+  "statusSubmitting": {
+    "message": "正在排队 $COUNT$ 个下载任务...",
+    "placeholders": {
+      "count": { "content": "$1" }
+    }
+  },
+  "statusProgress": {
+    "message": "下载中：完成 $DONE$/$TOTAL$，失败 $FAILED$，进行中 $ACTIVE$。",
+    "placeholders": {
+      "done": { "content": "$1" },
+      "total": { "content": "$2" },
+      "failed": { "content": "$3" },
+      "active": { "content": "$4" }
+    }
+  },
+  "statusComplete": {
+    "message": "导出完成：成功 $DONE$ 个，失败 $FAILED$ 个。",
+    "placeholders": {
+      "done": { "content": "$1" },
+      "failed": { "content": "$2" }
+    }
+  },
+  "statusExportError": {
+    "message": "导出异常：$MSG$",
+    "placeholders": {
+      "msg": { "content": "$1" }
+    }
+  },
+  "askSaveHint": {
+    "message": "提示：超过 15 个文件时，建议关闭 Chrome 的“下载前询问每个文件的保存位置”以避免反复弹窗。"
+  },
+  "streamOnlyTag": {
+    "message": "流媒体"
+  },
+  "streamOnlyTooltip": {
+    "message": "HLS 视频流 (.m3u8) 在 v0.2 暂不支持单文件直下。"
+  },
+  "videoTag": {
+    "message": "视频"
+  },
+  "photoTag": {
+    "message": "图片"
+  },
+  "disclaimer": {
+    "message": "仅供个人调研与内部归档使用，请尊重买家版权及平台条款。"
+  }
+}

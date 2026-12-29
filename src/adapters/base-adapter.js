@@ -1,9 +1,80 @@
-import { MEDIA_TYPES } from '../shared/constants.js';
-import { deduplicateMedia, normalizeMediaUrl } from '../shared/media-utils.js';
+import { MEDIA_ROLES, MEDIA_TYPES } from '../shared/constants.js';
+import {
+  deduplicateMedia,
+  extractCssBackgroundUrl,
+  isHlsStreamUrl,
+  normalizeMediaUrl,
+  parseSrcset,
+} from '../shared/media-utils.js';
+
+/**
+ * Remove descendant elements whose ancestor is already present in the list
+ * to avoid duplicate O(n^2) scanning across nested review containers.
+ * @param {Element[]} elements
+ * @returns {Element[]}
+ */
+export function filterTopLevelContainers(elements) {
+  const unique = Array.from(new Set(elements.filter(Boolean)));
+  return unique.filter(
+    (el) => !unique.some((other) => other !== el && typeof other.contains === 'function' && other.contains(el))
+  );
+}
+
+/**
+ * Heuristic check to skip obvious UI icons, avatars, or badges by URL/alt/class.
+ * @param {string} url
+ * @param {Element} el
+ * @returns {boolean}
+ */
+export function isLikelyNonReviewAsset(url, el) {
+  const lowerUrl = (url || '').toLowerCase();
+  if (
+    /\/(avatar|profile|badge|sprite|icon|logo|emoji|blank|pixel|spacer|placeholder)\b/.test(lowerUrl) ||
+    /transparent-pixel|grey-pixel|1x1\./.test(lowerUrl)
+  ) {
+    return true;
+  }
+  const className = typeof el?.className === 'string' ? el.className.toLowerCase() : '';
+  const alt = typeof el?.getAttribute === 'function' ? (el.getAttribute('alt') || '').toLowerCase() : '';
+  if (/\b(avatar|profile-pic|user-icon|logo|badge-icon)\b/.test(className)) {
+    return true;
+  }
+  if (alt === 'avatar' || alt === 'profile photo' || alt === 'reviewer avatar') {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Pick the highest quality image candidate URL from an <img> (and optional parent <picture>).
+ * @param {Element} img
+ * @param {string} baseUrl
+ * @returns {{ rawCandidate: string | null, thumbnailCandidate: string | null }}
+ */
+export function pickImageCandidates(img, baseUrl) {
+  const picture = typeof img.closest === 'function' ? img.closest('picture') : null;
+  const pictureSource = picture?.querySelector?.('source[srcset]') || null;
+  const pictureSrc = parseSrcset(pictureSource?.getAttribute?.('srcset'));
+  const imgSrcset = parseSrcset(img.getAttribute?.('srcset'));
+
+  const dataFull =
+    img.getAttribute?.('data-old-hires') ||
+    img.getAttribute?.('data-large') ||
+    img.getAttribute?.('data-original') ||
+    img.getAttribute?.('data-lazy-src') ||
+    img.getAttribute?.('data-src');
+
+  const displaySrc = img.currentSrc || img.getAttribute?.('src');
+  const rawCandidate = dataFull || pictureSrc || imgSrcset || displaySrc || null;
+  const thumbnailCandidate = normalizeMediaUrl(displaySrc || rawCandidate, baseUrl);
+
+  return { rawCandidate, thumbnailCandidate };
+}
 
 /**
  * Base class for site-specific review media adapters.
- * Subclasses should override `match`, `getReviewContainers`, and `normalizeUrl`.
+ * Subclasses override `match`, `getReviewContainers`, `extractProductId`,
+ * `extractReviewContext`, `shouldSkipImage`, and `normalizeUrl`.
  */
 export class BaseReviewAdapter {
   name = 'base';
@@ -26,6 +97,41 @@ export class BaseReviewAdapter {
   }
 
   /**
+   * Extract a stable product identifier (e.g. ASIN, AliExpress itemId).
+   * @param {URL} _url
+   * @param {Document} _doc
+   * @returns {string | null}
+   */
+  extractProductId(_url, _doc) {
+    return null;
+  }
+
+  /**
+   * Override in site adapters to extract review metadata from a container element.
+   * @param {Element} _container
+   * @returns {{ rating?: number | null, variant?: string, reviewDate?: string, author?: string, reviewText?: string }}
+   */
+  extractReviewContext(_container) {
+    return {
+      rating: null,
+      variant: '',
+      reviewDate: '',
+      author: '',
+      reviewText: '',
+    };
+  }
+
+  /**
+   * Site-specific hook to filter out avatars, badges, or non-review thumbnails.
+   * @param {string} url
+   * @param {Element} el
+   * @returns {boolean}
+   */
+  shouldSkipImage(url, el) {
+    return isLikelyNonReviewAsset(url, el);
+  }
+
+  /**
    * Return candidate DOM containers that hold review content.
    * @param {Document} doc
    * @returns {Element[]}
@@ -33,81 +139,178 @@ export class BaseReviewAdapter {
   getReviewContainers(doc) {
     const selectors = [
       '[data-hook="review"]',
-      '[class*="review"]',
-      '[id*="review"]',
-      '[class*="comment"]',
+      '[data-review-id]',
+      'article[class*="review"]',
+      'li[class*="review"]',
+      'div[class*="review-item"]',
+      'div[class*="review-card"]',
+      'div[class*="comment-item"]',
     ];
-    const matched = doc.querySelectorAll(selectors.join(','));
-    return matched.length > 0 ? Array.from(matched) : [doc.body];
+    const matched = Array.from(doc.querySelectorAll(selectors.join(',')));
+    if (matched.length > 0) {
+      return filterTopLevelContainers(matched);
+    }
+    const fallback = doc.querySelectorAll('[class*="review"], [id*="review"]');
+    if (fallback.length > 0) {
+      return filterTopLevelContainers(Array.from(fallback));
+    }
+    return doc.body ? [doc.body] : [];
   }
 
   /**
-   * Extract normalized, deduplicated media items from the document.
+   * Extract normalized, deduplicated media items and lightweight diagnostics.
    * @param {Document} doc
    * @param {{ includeImages?: boolean, includeVideos?: boolean }} [options]
    */
-  extractMedia(doc, options = {}) {
+  extractWithDiagnostics(doc, options = {}) {
     const { includeImages = true, includeVideos = true } = options;
     const baseUrl = doc.location?.href || '';
+    let parsedUrl = null;
+    try {
+      parsedUrl = baseUrl ? new URL(baseUrl) : null;
+    } catch {
+      parsedUrl = null;
+    }
+
+    const productId = parsedUrl ? this.extractProductId(parsedUrl, doc) : null;
     const containers = this.getReviewContainers(doc);
     const rawItems = [];
 
     for (const container of containers) {
       if (!container) continue;
+      const context = this.extractReviewContext(container);
 
       if (includeImages) {
-        const imgs = container.querySelectorAll('img');
+        const imgs = container.querySelectorAll?.('img') || [];
         for (const img of imgs) {
-          const candidate =
-            img.getAttribute('data-src') ||
-            img.getAttribute('data-original') ||
-            img.currentSrc ||
-            img.getAttribute('src');
-          const normalized = normalizeMediaUrl(candidate, baseUrl);
+          const { rawCandidate, thumbnailCandidate } = pickImageCandidates(img, baseUrl);
+          const normalized = normalizeMediaUrl(rawCandidate, baseUrl);
           if (!normalized) continue;
 
-          // Skip tiny tracking pixels or UI icons when dimensions are known.
-          const width = img.naturalWidth || img.width || 0;
-          const height = img.naturalHeight || img.height || 0;
-          if ((width > 0 && width < 48) || (height > 0 && height < 48)) {
+          // Only filter by dimensions when naturalWidth/Height are genuinely loaded;
+          // avoid discarding lazy-loaded thumbnails with small CSS placeholders.
+          const natW = img.naturalWidth || 0;
+          const natH = img.naturalHeight || 0;
+          if ((natW > 0 && natW < 48) || (natH > 0 && natH < 48)) {
             continue;
           }
 
           const finalUrl = this.normalizeUrl(normalized);
+          if (this.shouldSkipImage(finalUrl, img) || this.shouldSkipImage(normalized, img)) {
+            continue;
+          }
+
           rawItems.push({
             id: finalUrl,
             type: MEDIA_TYPES.IMAGE,
+            mediaRole: MEDIA_ROLES.REVIEW_PHOTO,
+            url: finalUrl,
+            thumbnailUrl: thumbnailCandidate || normalized,
+            alt: img.getAttribute?.('alt') || '',
+            width: natW || null,
+            height: natH || null,
+            productId: productId || null,
+            rating: context.rating ?? null,
+            variant: context.variant || '',
+            reviewDate: context.reviewDate || '',
+            author: context.author || '',
+            reviewText: context.reviewText || '',
+            sourceUrl: baseUrl,
+            streamOnly: false,
+          });
+        }
+
+        // Capture CSS background-image review thumbnails if present
+        const bgEls = container.querySelectorAll?.('[style*="background-image"]') || [];
+        for (const el of bgEls) {
+          const styleAttr = el.getAttribute?.('style') || '';
+          const rawBg = extractCssBackgroundUrl(styleAttr);
+          const normalized = normalizeMediaUrl(rawBg, baseUrl);
+          if (!normalized) continue;
+          const finalUrl = this.normalizeUrl(normalized);
+          if (this.shouldSkipImage(finalUrl, el)) continue;
+
+          rawItems.push({
+            id: finalUrl,
+            type: MEDIA_TYPES.IMAGE,
+            mediaRole: MEDIA_ROLES.REVIEW_PHOTO,
             url: finalUrl,
             thumbnailUrl: normalized,
-            alt: img.alt || '',
+            alt: '',
+            width: null,
+            height: null,
+            productId: productId || null,
+            rating: context.rating ?? null,
+            variant: context.variant || '',
+            reviewDate: context.reviewDate || '',
+            author: context.author || '',
+            reviewText: context.reviewText || '',
+            sourceUrl: baseUrl,
+            streamOnly: false,
           });
         }
       }
 
       if (includeVideos) {
-        const videos = container.querySelectorAll('video');
+        const videos = container.querySelectorAll?.('video') || [];
         for (const video of videos) {
-          const sourceEl = video.querySelector('source');
+          const sourceEl = video.querySelector?.('source');
           const candidate =
+            video.getAttribute?.('data-video-url') ||
+            video.getAttribute?.('data-src') ||
             video.currentSrc ||
-            video.getAttribute('src') ||
-            sourceEl?.getAttribute('src');
+            video.getAttribute?.('src') ||
+            sourceEl?.getAttribute?.('src');
           const normalized = normalizeMediaUrl(candidate, baseUrl);
           if (!normalized) continue;
 
           const finalUrl = this.normalizeUrl(normalized);
+          const poster = normalizeMediaUrl(video.getAttribute?.('poster'), baseUrl) || '';
+          const streamOnly = isHlsStreamUrl(finalUrl);
+
           rawItems.push({
             id: finalUrl,
             type: MEDIA_TYPES.VIDEO,
+            mediaRole: MEDIA_ROLES.REVIEW_VIDEO,
             url: finalUrl,
-            thumbnailUrl: normalizeMediaUrl(video.getAttribute('poster'), baseUrl) || '',
+            thumbnailUrl: poster,
             alt: '',
+            width: null,
+            height: null,
+            productId: productId || null,
+            rating: context.rating ?? null,
+            variant: context.variant || '',
+            reviewDate: context.reviewDate || '',
+            author: context.author || '',
+            reviewText: context.reviewText || '',
+            sourceUrl: baseUrl,
+            streamOnly,
           });
         }
       }
     }
 
-    return deduplicateMedia(rawItems);
+    const items = deduplicateMedia(rawItems);
+    return {
+      items,
+      productId,
+      diagnostics: {
+        adapter: this.name,
+        containerCount: containers.length,
+        rawCount: rawItems.length,
+        dedupedCount: items.length,
+        streamCount: items.filter((item) => item.streamOnly).length,
+      },
+    };
+  }
+
+  /**
+   * Convenience wrapper returning only deduplicated items.
+   * @param {Document} doc
+   * @param {{ includeImages?: boolean, includeVideos?: boolean }} [options]
+   */
+  extractMedia(doc, options = {}) {
+    return this.extractWithDiagnostics(doc, options).items;
   }
 }
 
@@ -120,20 +323,4 @@ export class GenericReviewAdapter extends BaseReviewAdapter {
   match() {
     return true;
   }
-}
-
-/**
- * Resolve the best matching adapter for the given URL.
- * @param {string} href
- * @param {BaseReviewAdapter[]} [adapters]
- * @returns {BaseReviewAdapter}
- */
-export function resolveAdapter(href, adapters = []) {
-  const parsed = new URL(href);
-  for (const adapter of adapters) {
-    if (adapter.match(parsed)) {
-      return adapter;
-    }
-  }
-  return new GenericReviewAdapter();
 }

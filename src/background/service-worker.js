@@ -1,59 +1,158 @@
-import { DEFAULT_EXPORT_FOLDER, MESSAGE_TYPES } from '../shared/constants.js';
-import { inferExtension, sanitizeFilenameSegment } from '../shared/media-utils.js';
+import {
+  DEFAULT_CONCURRENCY,
+  DEFAULT_EXPORT_FOLDER,
+  DEFAULT_THROTTLE_MS,
+  MESSAGE_TYPES,
+  STORAGE_KEYS,
+} from '../shared/constants.js';
+import {
+  applyDownloadDelta,
+  createBatchState,
+  runDownloadQueue,
+  summarizeBatch,
+} from './download-queue.js';
 
-/**
- * Trigger browser downloads for the selected media items.
- * @param {Array<{ url: string, type: 'image' | 'video' }>} items
- * @param {string} [folderName]
- * @returns {Promise<{ ok: boolean, started: number, failed: number, errors: string[] }>}
- */
-async function handleExportMedia(items = [], folderName = DEFAULT_EXPORT_FOLDER) {
-  const safeFolder = sanitizeFilenameSegment(folderName, DEFAULT_EXPORT_FOLDER);
-  const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+// Serialize storage.session mutations so concurrent download deltas never overwrite each other.
+let stateLock = Promise.resolve();
 
-  let started = 0;
-  let failed = 0;
-  const errors = [];
+function withStateLock(fn) {
+  const next = stateLock.then(fn, fn);
+  stateLock = next.catch(() => {});
+  return next;
+}
 
-  for (let index = 0; index < items.length; index += 1) {
-    const item = items[index];
-    if (!item?.url) {
-      failed += 1;
-      continue;
+async function readBatch() {
+  const stored = await chrome.storage.session.get(STORAGE_KEYS.ACTIVE_BATCH);
+  return stored?.[STORAGE_KEYS.ACTIVE_BATCH] || null;
+}
+
+async function writeBatch(batch) {
+  await chrome.storage.session.set({ [STORAGE_KEYS.ACTIVE_BATCH]: batch });
+}
+
+// Register top-level listener synchronously so MV3 Service Worker wakes up on every change.
+chrome.downloads.onChanged.addListener((delta) => {
+  withStateLock(async () => {
+    const batch = await readBatch();
+    if (!batch) return;
+    const changed = applyDownloadDelta(batch, delta);
+    if (changed) {
+      await writeBatch(batch);
     }
+  });
+});
 
-    const ext = inferExtension(item.url, item.type);
-    const paddedIndex = String(index + 1).padStart(3, '0');
-    const filename = `${safeFolder}/${timestamp}_${paddedIndex}.${ext}`;
+async function startBatchExport(payload = {}) {
+  const {
+    items = [],
+    site = 'generic',
+    productId = null,
+    host = '',
+    folderPrefix = DEFAULT_EXPORT_FOLDER,
+  } = payload;
 
-    try {
-      await chrome.downloads.download({
-        url: item.url,
-        filename,
-        conflictAction: 'uniquify',
-        saveAs: false,
-      });
-      started += 1;
-    } catch (error) {
-      failed += 1;
-      errors.push(error instanceof Error ? error.message : String(error));
-    }
+  const batchId = `batch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const batch = createBatchState({
+    batchId,
+    site,
+    productId,
+    host,
+    folderPrefix,
+    items,
+  });
+
+  await withStateLock(() => writeBatch(batch));
+
+  // Run the throttled queue asynchronously so popup stays responsive and polls EXPORT_STATUS.
+  runDownloadQueue({
+    batch,
+    concurrency: DEFAULT_CONCURRENCY,
+    throttleMs: DEFAULT_THROTTLE_MS,
+    startDownload: (options) => chrome.downloads.download(options),
+    onProgress: (updatedBatch) =>
+      withStateLock(async () => {
+        const latest = await readBatch();
+        if (!latest || latest.batchId !== updatedBatch.batchId) {
+          return;
+        }
+        // Merge forward only so onChanged COMPLETE/INTERRUPTED states are never overwritten.
+        for (let i = 0; i < latest.entries.length; i += 1) {
+          const src = updatedBatch.entries[i];
+          const dst = latest.entries[i];
+          if (!src || !dst) continue;
+          if (src.downloadId !== null && dst.downloadId === null) {
+            dst.downloadId = src.downloadId;
+          }
+          if (dst.state === 'queued' && src.state !== 'queued') {
+            dst.state = src.state;
+            dst.error = src.error;
+            dst.errorCode = src.errorCode;
+          } else if (dst.state === 'in_progress' && src.state === 'interrupted') {
+            dst.state = src.state;
+            dst.error = src.error;
+            dst.errorCode = src.errorCode;
+          }
+        }
+        await writeBatch(latest);
+      }),
+  }).catch((error) => {
+    console.error('[service-worker] download queue error:', error);
+  });
+
+  return {
+    ok: true,
+    ...summarizeBatch(batch),
+  };
+}
+
+async function retryFailedDownloads() {
+  const current = await withStateLock(() => readBatch());
+  const summary = summarizeBatch(current);
+  if (summary.failedEntries.length === 0) {
+    return { ok: true, ...summary };
   }
 
-  return { ok: true, started, failed, errors };
+  return startBatchExport({
+    items: summary.failedEntries,
+    site: current?.site || 'generic',
+    productId: current?.productId || null,
+    host: current?.host || '',
+    folderPrefix: DEFAULT_EXPORT_FOLDER,
+  });
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === MESSAGE_TYPES.EXPORT_MEDIA) {
-    const { items = [], folderName } = message.payload || {};
-    handleExportMedia(items, folderName)
+    startBatchExport(message.payload)
       .then((result) => sendResponse(result))
       .catch((error) =>
         sendResponse({
           ok: false,
-          started: 0,
-          failed: items.length,
-          errors: [error instanceof Error ? error.message : String(error)],
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+    return true;
+  }
+
+  if (message?.type === MESSAGE_TYPES.EXPORT_STATUS) {
+    withStateLock(() => readBatch())
+      .then((batch) => sendResponse({ ok: true, ...summarizeBatch(batch) }))
+      .catch((error) =>
+        sendResponse({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      );
+    return true;
+  }
+
+  if (message?.type === MESSAGE_TYPES.RETRY_FAILED) {
+    retryFailedDownloads()
+      .then((result) => sendResponse(result))
+      .catch((error) =>
+        sendResponse({
+          ok: false,
+          error: error instanceof Error ? error.message : String(error),
         })
       );
     return true;

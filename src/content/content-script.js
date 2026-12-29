@@ -1,50 +1,36 @@
-(() => {
-  if (globalThis.__REVIEW_MEDIA_EXPORTER_LOADED__) {
-    return;
-  }
+import { resolveAdapter } from '../adapters/registry.js';
+import { ERROR_CODES, MESSAGE_TYPES } from '../shared/constants.js';
+
+if (!globalThis.__REVIEW_MEDIA_EXPORTER_LOADED__) {
   globalThis.__REVIEW_MEDIA_EXPORTER_LOADED__ = true;
 
-  let depsPromise = null;
-
-  function loadDependencies() {
-    if (!depsPromise) {
-      depsPromise = Promise.all([
-        import(chrome.runtime.getURL('src/shared/constants.js')),
-        import(chrome.runtime.getURL('src/adapters/base-adapter.js')),
-      ]).then(([constants, adapterModule]) => ({
-        MESSAGE_TYPES: constants.MESSAGE_TYPES,
-        resolveAdapter: adapterModule.resolveAdapter,
-      }));
-    }
-    return depsPromise;
-  }
-
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    (async () => {
-      try {
-        const { MESSAGE_TYPES, resolveAdapter } = await loadDependencies();
-        if (message?.type !== MESSAGE_TYPES.SCAN_MEDIA) {
-          return;
-        }
+    // Synchronously decline unrelated messages so the messaging port never hangs.
+    if (message?.type !== MESSAGE_TYPES.SCAN_MEDIA) {
+      return false;
+    }
 
-        const adapter = resolveAdapter(window.location.href);
-        const items = adapter.extractMedia(document, message.payload?.options);
+    try {
+      const adapter = resolveAdapter(window.location.href);
+      const result = adapter.extractWithDiagnostics(document, message.payload?.options);
 
-        sendResponse({
-          ok: true,
-          adapter: adapter.name,
-          pageTitle: document.title,
-          url: window.location.href,
-          items,
-        });
-      } catch (error) {
-        sendResponse({
-          ok: false,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
-    })();
+      sendResponse({
+        ok: true,
+        adapter: adapter.name,
+        productId: result.productId,
+        pageTitle: document.title,
+        url: window.location.href,
+        items: result.items,
+        diagnostics: result.diagnostics,
+      });
+    } catch (error) {
+      sendResponse({
+        ok: false,
+        errorCode: ERROR_CODES.SCAN_FAILED,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
 
-    return true;
+    return false;
   });
-})();
+}
