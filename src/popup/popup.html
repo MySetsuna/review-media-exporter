@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Review Media Exporter</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="header">
+        <h1 class="title">Review Media Exporter</h1>
+        <span class="badge" id="adapterBadge">MV3</span>
+      </header>
+
+      <section class="controls">
+        <div class="filters">
+          <label class="checkbox">
+            <input type="checkbox" id="includeImages" checked />
+            <span>图片</span>
+          </label>
+          <label class="checkbox">
+            <input type="checkbox" id="includeVideos" checked />
+            <span>视频</span>
+          </label>
+        </div>
+
+        <div class="actions">
+          <button id="scanBtn" class="btn btn-primary" type="button">扫描当前页</button>
+          <button id="exportBtn" class="btn btn-secondary" type="button" disabled>
+            批量导出
+          </button>
+        </div>
+      </section>
+
+      <section class="status" id="statusText">点击“扫描当前页”提取评价区媒体资源</section>
+
+      <section class="preview-list" id="mediaList" aria-live="polite"></section>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
